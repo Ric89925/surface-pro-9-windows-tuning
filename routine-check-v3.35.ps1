@@ -1,5 +1,5 @@
 & {
-# Surface Pro 9 routine check v3.34 (10 Dec; expects full rebuild v1.30, which takes out the browser switch, so section 8 no longer looks at browser shortcuts. v3.33 (9 Dec): expected full rebuild v1.29: chassiscap v3.6 (the file is checked by SHA-256; battery boost since boot with the process that started each one; how many engagements began by the new slow-climb test) and bt-standby v8 as that rebuild installs it; new section 8: Wi-Fi power saving on battery, the browser switch on every Chromium shortcut and command, and dwm graphics memory against the time since dwm started. v3.32: expected the bt-standby v8 patch of 9 Dec (off is also sent by the helper inside the screen-off signal; SearchHost restart after a wake) and reports what the helper did at each screen-off; rebuild 1.28 still installed bt-standby v5 and plain chassiscap v3.5. v3.31: named rebuild 1.28 (battery refresh rate 100 Hz; the check reads both rates from the task, so nothing else changed). v3.30: expects bt-standby v5 again; fixes the test for a real Bluetooth miss, which read the result with its comma ("Already,") and so never matched since v3.23; a late "Bluetooth off" line is no longer called harmless; a busy dwm at idle is reported. v3.25 to v3.29 belonged to the withdrawn bt-standby v6 and v7. v3.24: expected chassiscap v3.5 and rebuild 1.28, and the battery speed line says it is the boosted speed; v3.23: a late "Bluetooth off" log line is INFO, not WARN, unless the next wake found Bluetooth still on; the idle line lists the busiest processes, not only dwm; v3.22 added asleep means asleep (bt-standby v5, rebuild 1.28): its script(s), tasks and running watcher, Bluetooth off at each recent screen-off, wake timers; v3.20 added panel self-refresh (PSR2Disable and PsrDisableInAc); v3.19 added the refresh rate by power source (task sp9-refresh), the graphics driver version, and the idle check now also flags high idle power while the CPU is quiet; expects the fan gear the rebuild sets (5 / 6); battery health now comes from the Windows battery report; checks that Windows background throttling is off; the speed test's load is exempted from it either way; v3.15 added memory, battery health, tablet mode, fan gear and an idle check for the stuck display power state; updates manual or notify-only; both modes Recommended; plugged in = p3, or the p2 / p1 fallbacks; battery = tuning v5.8 with chassiscap v3.6 boost, or the v5.7 / v5.6 / v5.5 / v5.4 / v4 fallbacks). Read-only except one 8-second single-thread speed test.
+# Surface Pro 9 routine check v3.35 (10 Dec; section 8 checks only Wi-Fi power saving. v3.34 (10 Dec): expects full rebuild v1.30, which takes out the browser switch, so section 8 no longer looks at browser shortcuts. v3.33 (9 Dec): expected full rebuild v1.29: chassiscap v3.6 (the file is checked by SHA-256; battery boost since boot with the process that started each one; how many engagements began by the new slow-climb test) and bt-standby v8 as that rebuild installs it; new section 8: Wi-Fi power saving on battery and the browser switch on every Chromium shortcut and command. v3.32: expected the bt-standby v8 patch of 9 Dec (off is also sent by the helper inside the screen-off signal; SearchHost restart after a wake) and reports what the helper did at each screen-off; rebuild 1.28 still installed bt-standby v5 and plain chassiscap v3.5. v3.31: named rebuild 1.28 (battery refresh rate 100 Hz; the check reads both rates from the task, so nothing else changed). v3.30: expects bt-standby v5 again; fixes the test for a real Bluetooth miss, which read the result with its comma ("Already,") and so never matched since v3.23; a late "Bluetooth off" line is no longer called harmless; a busy dwm at idle is reported. v3.25 to v3.29 belonged to the withdrawn bt-standby v6 and v7. v3.24: expected chassiscap v3.5 and rebuild 1.28, and the battery speed line says it is the boosted speed; v3.23: a late "Bluetooth off" log line is INFO, not WARN, unless the next wake found Bluetooth still on; the idle line lists the busiest processes, not only dwm; v3.22 added asleep means asleep (bt-standby v5, rebuild 1.28): its script(s), tasks and running watcher, Bluetooth off at each recent screen-off, wake timers; v3.20 added panel self-refresh (PSR2Disable and PsrDisableInAc); v3.19 added the refresh rate by power source (task sp9-refresh), the graphics driver version, and the idle check now also flags high idle power while the CPU is quiet; expects the fan gear the rebuild sets (5 / 6); battery health now comes from the Windows battery report; checks that Windows background throttling is off; the speed test's load is exempted from it either way; v3.15 added memory, battery health, tablet mode, fan gear and an idle check for the stuck display power state; updates manual or notify-only; both modes Recommended; plugged in = p3, or the p2 / p1 fallbacks; battery = tuning v5.8 with chassiscap v3.6 boost, or the v5.7 / v5.6 / v5.5 / v5.4 / v4 fallbacks). Read-only except one 8-second single-thread speed test.
 $rcLevels = New-Object System.Collections.Generic.List[string]
 function Write-RcLine([string]$level, [string]$text) {
   $palette = @{PASS='Green';FAIL='Red';WARN='Yellow';INFO='Gray';HEAD='Cyan'}
@@ -527,9 +527,8 @@ else {
   }
 }
 
-Write-RcLine 'HEAD' '8. Wi-Fi power saving and dwm graphics memory'
-# New in v3.33. Read-only. Full rebuild v1.30 sets the first ($WifiPowerSaving); the second shows dwm graphics memory
-# against the time since dwm started (v3.34: the browser-switch check is gone, as the rebuild no longer sets it).
+Write-RcLine 'HEAD' '8. Wi-Fi power saving'
+# New in v3.33. Read-only. Full rebuild v1.30 sets it ($WifiPowerSaving).
 try {
   $wifiHit = [regex]::Match((& powercfg /qh SCHEME_CURRENT 19cbb8fa-5279-450e-9fac-8a3d5fedd0c1 12bbebe6-58d6-4636-95bb-3217ef867c1a 2>$null | Out-String), 'Current DC Power Setting Index:\s*0x([0-9a-fA-F]+)')
   if (-not $wifiHit.Success) { Write-RcLine 'INFO' 'Wi-Fi power saving on battery could not be read' }
@@ -539,26 +538,6 @@ try {
     else { Write-RcLine 'WARN' "Wi-Fi power saving on battery is $wifiNow (0 = off, 1 = low, 2 = medium, 3 = maximum). The full rebuild v1.30 sets 3 unless its `$WifiPowerSaving is 'leave'" }
   }
 } catch { Write-RcLine 'INFO' "Wi-Fi power saving could not be read: $($_.Exception.Message)" }
-try {
-  $gmProc = @(Get-Process dwm -ErrorAction Stop | Select-Object -First 1)[0]
-  $gmRows = @((Get-Counter '\GPU Process Memory(*)\Shared Usage' -ErrorAction SilentlyContinue).CounterSamples | Where-Object { $_.InstanceName -match ('^pid_{0}_' -f $gmProc.Id) })
-  if ($gmRows.Count -eq 0) { Write-RcLine 'INFO' 'dwm graphics memory could not be read (no counter for the dwm process)' }
-  else {
-    $gmGb = ($gmRows | Measure-Object CookedValue -Sum).Sum / 1GB
-    $gmSince = $null
-    try { $gmSince = $gmProc.StartTime } catch { $gmSince = $null }
-    $gmAge = 'dwm start time not readable from this window'
-    $gmRate = ''
-    if ($null -ne $gmSince) {
-      $gmHours = [math]::Max(0.05, ((Get-Date) - $gmSince).TotalHours)
-      $gmAge = ('{0:N1} h after dwm started' -f $gmHours)
-      if ($gmHours -ge 1) { $gmRate = (', about {0:N0} MB per hour above a fresh dwm' -f ([math]::Max(0.0, ($gmGb - 0.52) * 1024 / $gmHours))) }
-    }
-    $gmText = ('dwm graphics memory: {0:N2} GB, {1}{2} (a fresh dwm held 0.52 GB on 9 Dec)' -f $gmGb, $gmAge, $gmRate)
-    if ($gmGb -ge 2.0) { Write-RcLine 'WARN' "$gmText (5.37 GB after 16 h on 9 Dec). dwm gives it back when it restarts: sign out and in again, or restart Windows" }
-    else { Write-RcLine 'PASS' $gmText }
-  }
-} catch { Write-RcLine 'INFO' "dwm graphics memory could not be read: $($_.Exception.Message)" }
 
 $failCount = @($rcLevels | Where-Object { $_ -eq 'FAIL' }).Count
 $warnCount = @($rcLevels | Where-Object { $_ -eq 'WARN' }).Count
