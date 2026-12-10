@@ -1,5 +1,5 @@
 & {
-# Surface Pro 9 routine check v3.33 (9 Dec; new in v3.33: expects full rebuild v1.29: chassiscap v3.6 (the file is checked by SHA-256; battery boost since boot with the process that started each one; how many engagements began by the new slow-climb test) and bt-standby v8 as that rebuild installs it; new section 8: Wi-Fi power saving on battery, the browser switch on every Chromium shortcut and command, and dwm graphics memory against the time since dwm started. v3.32: expected the bt-standby v8 patch of 9 Dec (off is also sent by the helper inside the screen-off signal; SearchHost restart after a wake) and reports what the helper did at each screen-off; rebuild 1.28 still installed bt-standby v5 and plain chassiscap v3.5. v3.31: named rebuild 1.28 (battery refresh rate 100 Hz; the check reads both rates from the task, so nothing else changed). v3.30: expects bt-standby v5 again; fixes the test for a real Bluetooth miss, which read the result with its comma ("Already,") and so never matched since v3.23; a late "Bluetooth off" line is no longer called harmless; a busy dwm at idle is reported. v3.25 to v3.29 belonged to the withdrawn bt-standby v6 and v7. v3.24: expected chassiscap v3.5 and rebuild 1.28, and the battery speed line says it is the boosted speed; v3.23: a late "Bluetooth off" log line is INFO, not WARN, unless the next wake found Bluetooth still on; the idle line lists the busiest processes, not only dwm; v3.22 added asleep means asleep (bt-standby v5, rebuild 1.28): its script(s), tasks and running watcher, Bluetooth off at each recent screen-off, wake timers; v3.20 added panel self-refresh (PSR2Disable and PsrDisableInAc); v3.19 added the refresh rate by power source (task sp9-refresh), the graphics driver version, and the idle check now also flags high idle power while the CPU is quiet; expects the fan gear the rebuild sets (5 / 6); battery health now comes from the Windows battery report; checks that Windows background throttling is off; the speed test's load is exempted from it either way; v3.15 added memory, battery health, tablet mode, fan gear and an idle check for the stuck display power state; updates manual or notify-only; both modes Recommended; plugged in = p3, or the p2 / p1 fallbacks; battery = tuning v5.8 with chassiscap v3.6 boost, or the v5.7 / v5.6 / v5.5 / v5.4 / v4 fallbacks). Read-only except one 8-second single-thread speed test.
+# Surface Pro 9 routine check v3.34 (10 Dec; expects full rebuild v1.30, which takes out the browser switch, so section 8 no longer looks at browser shortcuts. v3.33 (9 Dec): expected full rebuild v1.29: chassiscap v3.6 (the file is checked by SHA-256; battery boost since boot with the process that started each one; how many engagements began by the new slow-climb test) and bt-standby v8 as that rebuild installs it; new section 8: Wi-Fi power saving on battery, the browser switch on every Chromium shortcut and command, and dwm graphics memory against the time since dwm started. v3.32: expected the bt-standby v8 patch of 9 Dec (off is also sent by the helper inside the screen-off signal; SearchHost restart after a wake) and reports what the helper did at each screen-off; rebuild 1.28 still installed bt-standby v5 and plain chassiscap v3.5. v3.31: named rebuild 1.28 (battery refresh rate 100 Hz; the check reads both rates from the task, so nothing else changed). v3.30: expects bt-standby v5 again; fixes the test for a real Bluetooth miss, which read the result with its comma ("Already,") and so never matched since v3.23; a late "Bluetooth off" line is no longer called harmless; a busy dwm at idle is reported. v3.25 to v3.29 belonged to the withdrawn bt-standby v6 and v7. v3.24: expected chassiscap v3.5 and rebuild 1.28, and the battery speed line says it is the boosted speed; v3.23: a late "Bluetooth off" log line is INFO, not WARN, unless the next wake found Bluetooth still on; the idle line lists the busiest processes, not only dwm; v3.22 added asleep means asleep (bt-standby v5, rebuild 1.28): its script(s), tasks and running watcher, Bluetooth off at each recent screen-off, wake timers; v3.20 added panel self-refresh (PSR2Disable and PsrDisableInAc); v3.19 added the refresh rate by power source (task sp9-refresh), the graphics driver version, and the idle check now also flags high idle power while the CPU is quiet; expects the fan gear the rebuild sets (5 / 6); battery health now comes from the Windows battery report; checks that Windows background throttling is off; the speed test's load is exempted from it either way; v3.15 added memory, battery health, tablet mode, fan gear and an idle check for the stuck display power state; updates manual or notify-only; both modes Recommended; plugged in = p3, or the p2 / p1 fallbacks; battery = tuning v5.8 with chassiscap v3.6 boost, or the v5.7 / v5.6 / v5.5 / v5.4 / v4 fallbacks). Read-only except one 8-second single-thread speed test.
 $rcLevels = New-Object System.Collections.Generic.List[string]
 function Write-RcLine([string]$level, [string]$text) {
   $palette = @{PASS='Green';FAIL='Red';WARN='Yellow';INFO='Gray';HEAD='Cyan'}
@@ -62,7 +62,7 @@ if (Get-Process ThrottleStop -ErrorAction SilentlyContinue) { Write-RcLine 'PASS
 $ccTask = Get-ScheduledTask -TaskName chassiscap -ErrorAction SilentlyContinue
 if ($ccTask -and $ccTask.State -eq 'Running') { Write-RcLine 'PASS' 'chassiscap task is running' } else { Write-RcLine 'FAIL' 'chassiscap task is not running' }
 if (Test-Path 'C:\ProgramData\chassiscap\chassiscap.ps1') { Write-RcLine 'PASS' 'chassiscap script file is present' } else { Write-RcLine 'FAIL' 'C:\ProgramData\chassiscap\chassiscap.ps1 is missing' }
-# The governor file itself (new in v3.33): full rebuild v1.29 installs chassiscap v3.6, checked here by SHA-256.
+# The governor file itself (new in v3.33): full rebuild v1.30 installs chassiscap v3.6, checked here by SHA-256.
 $ccWant = '8386c7dab719866088035818c75b0800e16b36b0efe2c325a1359b17c5986d69'
 try {
   $ccText = [IO.File]::ReadAllText('C:\ProgramData\chassiscap\chassiscap.ps1')
@@ -71,7 +71,7 @@ try {
   $ccSha = [Security.Cryptography.SHA256]::Create()
   try { $ccHash = ([BitConverter]::ToString($ccSha.ComputeHash([Text.Encoding]::UTF8.GetBytes($ccText))) -replace '-', '').ToLowerInvariant() } finally { $ccSha.Dispose() }
   if ($ccHash -eq $ccWant) { Write-RcLine 'PASS' 'chassiscap.ps1 is v3.6 (SHA-256 match): boost by process rule and P-core level 1.6, earlier start on a slow climb' }
-  else { Write-RcLine 'FAIL' 'chassiscap.ps1 is not the v3.6 file that full rebuild v1.29 installs (SHA-256 differs). Run the full rebuild v1.29' }
+  else { Write-RcLine 'FAIL' 'chassiscap.ps1 is not the v3.6 file that full rebuild v1.30 installs (SHA-256 differs). Run the full rebuild v1.30' }
 } catch { Write-RcLine 'INFO' "chassiscap.ps1 could not be read for its SHA-256 check: $($_.Exception.Message)" }
 $logFile = 'C:\ProgramData\chassiscap\log.txt'
 $logLines = @(Get-Content $logFile -ErrorAction SilentlyContinue)
@@ -81,7 +81,7 @@ if ($logLines.Count -eq 0) { Write-RcLine 'FAIL' 'chassiscap log is missing or e
 else {
   $bootLines = @($logLines | Where-Object { $_.Length -ge 14 -and (Get-RcLogTime $_) -ge $boot.AddMinutes(-1) })
   $startCount = @($bootLines | Where-Object { $_ -match 'start v3\.6' }).Count
-  if ($startCount -ge 1) { Write-RcLine 'PASS' "chassiscap v3.6 started after this boot ($startCount start line(s))" } else { Write-RcLine 'FAIL' 'No "start v3.6" line since this boot (run the full rebuild v1.29 if chassiscap is older)' }
+  if ($startCount -ge 1) { Write-RcLine 'PASS' "chassiscap v3.6 started after this boot ($startCount start line(s))" } else { Write-RcLine 'FAIL' 'No "start v3.6" line since this boot (run the full rebuild v1.30 if chassiscap is older)' }
   if ($startCount -gt 3) { Write-RcLine 'WARN' "chassiscap started $startCount times since boot: it may be crashing and being restarted by its watchdog" }
   $engages = @($bootLines | Where-Object { $_ -match 'engage on' }).Count
   $errorLines = @($bootLines | Where-Object { $_ -match ' error \d+:' }).Count
@@ -231,7 +231,7 @@ try {
 } catch { Write-RcLine 'INFO' 'Defender definitions age could not be read' }
 $throttleOff = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling' -Name PowerThrottlingOff -ErrorAction SilentlyContinue).PowerThrottlingOff
 if ($throttleOff -eq 1) { Write-RcLine 'PASS' 'Windows background throttling (EcoQoS) is off (takes effect from the restart after it was set)' }
-else { Write-RcLine 'WARN' "Windows background throttling is on (PowerThrottlingOff '$throttleOff'): on battery, background processes can be held at about 1.5 GHz. The full rebuild v1.29 turns it off" }
+else { Write-RcLine 'WARN' "Windows background throttling is on (PowerThrottlingOff '$throttleOff'): on battery, background processes can be held at about 1.5 GHz. The full rebuild v1.30 turns it off" }
 if ($searchNow -eq 0) { Write-RcLine 'WARN' 'Plug-and-play driver lookup is OFF (SearchOrderConfig 0); I keep it on' } else { Write-RcLine 'PASS' "Plug-and-play driver lookup is on (SearchOrderConfig '$searchNow')" }
 
 $netText = (powercfg /qh SCHEME_CURRENT fea3413e-7e05-4911-9a71-700331f1c294 f15576e8-98b7-4186-b944-eafa664402d9 | Out-String)
@@ -251,14 +251,14 @@ if ($gearText -match 'Current AC Power Setting Index:\s*0x([0-9a-fA-F]+)') { $ge
 if ($gearText -match 'Current DC Power Setting Index:\s*0x([0-9a-fA-F]+)') { $gearDc = [Convert]::ToInt32($Matches[1], 16) }
 if ($null -eq $gearAc -or $null -eq $gearDc) { Write-RcLine 'INFO' 'Surface fan gear could not be read' }
 elseif ($gearAc -eq 5 -and $gearDc -eq 6) { Write-RcLine 'PASS' 'Surface fan gear is at maximum (plugged in 5, battery 6), as the full rebuild sets it' }
-elseif ($gearAc -eq 1 -and $gearDc -eq 2) { Write-RcLine 'INFO' "Surface fan gear is stock (plugged in 1, battery 2); the full rebuild v1.29 sets 5 and 6 unless its `$FanGear is 'stock'" }
-else { Write-RcLine 'WARN' "Surface fan gear is plugged in $gearAc, battery $gearDc (the full rebuild v1.29 sets 5 and 6; stock is 1 and 2)" }
-# Refresh rate by power source (full rebuild v1.29): the task sp9-refresh sets the built-in screen's rate at sign-in, on every
+elseif ($gearAc -eq 1 -and $gearDc -eq 2) { Write-RcLine 'INFO' "Surface fan gear is stock (plugged in 1, battery 2); the full rebuild v1.30 sets 5 and 6 unless its `$FanGear is 'stock'" }
+else { Write-RcLine 'WARN' "Surface fan gear is plugged in $gearAc, battery $gearDc (the full rebuild v1.30 sets 5 and 6; stock is 1 and 2)" }
+# Refresh rate by power source (full rebuild v1.30): the task sp9-refresh sets the built-in screen's rate at sign-in, on every
 # power source change, after every wake and at every unlock. Read-only here: the script is asked for its report and changes nothing.
 $rrTask = Get-ScheduledTask -TaskName 'sp9-refresh' -ErrorAction SilentlyContinue
 $rrFile = 'C:\ProgramData\chassiscap\sp9-refresh.ps1'
-if (-not $rrTask) { Write-RcLine 'INFO' "Refresh-rate task is not installed (the full rebuild v1.29 installs it unless its `$RefreshSwitch is 'off')" }
-elseif (-not (Test-Path -LiteralPath $rrFile)) { Write-RcLine 'FAIL' "Refresh-rate task exists but its script $rrFile is missing; run the full rebuild v1.29 to fix" }
+if (-not $rrTask) { Write-RcLine 'INFO' "Refresh-rate task is not installed (the full rebuild v1.30 installs it unless its `$RefreshSwitch is 'off')" }
+elseif (-not (Test-Path -LiteralPath $rrFile)) { Write-RcLine 'FAIL' "Refresh-rate task exists but its script $rrFile is missing; run the full rebuild v1.30 to fix" }
 elseif ([string]$rrTask.State -eq 'Disabled') { Write-RcLine 'WARN' 'Refresh-rate task is disabled, so the refresh rate no longer follows the power source' }
 else {
   $rrArgs = [string](@($rrTask.Actions)[0].Arguments)
@@ -276,10 +276,10 @@ else {
     if (-not $rrPanel) { Write-RcLine 'INFO' "Refresh rate: the main screen is $rrWide x $rrHigh at $rrHz Hz, not the built-in panel, so the task leaves it alone (set for $rrSet)" }
     elseif ($rrPart[1] -eq 'unknown') { Write-RcLine 'INFO' "Refresh rate is $rrHz Hz; Windows does not report the power source right now (set for $rrSet)" }
     elseif ($rrHz -eq $rrWant) { Write-RcLine 'PASS' "Refresh rate is $rrHz Hz on $($rrPart[1]), as set ($rrSet); task state $($rrTask.State)" }
-    else { Write-RcLine 'WARN' "Refresh rate is $rrHz Hz on $($rrPart[1]), but the task is set for $rrSet. It follows within about 10 s of plugging in or unplugging, after a wake and at an unlock; a rate picked by hand in Settings stays until then. If it never follows, run the full rebuild v1.29" }
+    else { Write-RcLine 'WARN' "Refresh rate is $rrHz Hz on $($rrPart[1]), but the task is set for $rrSet. It follows within about 10 s of plugging in or unplugging, after a wake and at an unlock; a rate picked by hand in Settings stays until then. If it never follows, run the full rebuild v1.30" }
   }
 }
-# Panel self-refresh (full rebuild v1.29): two values of the Intel graphics driver, both wanted at 0. Read-only here. On 3 Dec
+# Panel self-refresh (full rebuild v1.30): two values of the Intel graphics driver, both wanted at 0. Read-only here. On 3 Dec
 # both were found at 1 (set by something other than the Surface driver); with a blinking cursor on battery that cost 1.4 W.
 $psrFound = @()
 try {
@@ -292,11 +292,11 @@ if ($psrFound.Count -ne 1) { Write-RcLine 'INFO' "Panel self-refresh: found $($p
 else {
   $psr2Off = $psrFound[0].PSR2Disable; $psrAcOff = $psrFound[0].PsrDisableInAc
   if ($psr2Off -eq 0 -and $psrAcOff -eq 0) { Write-RcLine 'PASS' 'Panel self-refresh: PSR2 allowed (PSR2Disable 0) and self-refresh allowed on the charger (PsrDisableInAc 0)' }
-  else { Write-RcLine 'WARN' "Panel self-refresh is held back: PSR2Disable '$psr2Off', PsrDisableInAc '$psrAcOff' (both should be 0). Measured 3 Dec: a blinking cursor on battery costs 2.2 W instead of 0.8 W with PSR2 off, and plugged-in idle is about 1.8 W instead of 0.9-1.5 W. Run the full rebuild v1.29, then restart Windows" }
+  else { Write-RcLine 'WARN' "Panel self-refresh is held back: PSR2Disable '$psr2Off', PsrDisableInAc '$psrAcOff' (both should be 0). Measured 3 Dec: a blinking cursor on battery costs 2.2 W instead of 0.8 W with PSR2 off, and plugged-in idle is about 1.8 W instead of 0.9-1.5 W. Run the full rebuild v1.30, then restart Windows" }
 }
 
 Write-RcLine 'HEAD' '6. Asleep means asleep (bt-standby)'
-# bt-standby v8 (installed by full rebuild v1.29; first as a hand patch on 9 Dec): the Bluetooth radio goes off the moment the screen goes off, so nothing but the power
+# bt-standby v8 (installed by full rebuild v1.30; first as a hand patch on 9 Dec): the Bluetooth radio goes off the moment the screen goes off, so nothing but the power
 # button or the charger wakes the Surface in the bag. Read-only here. The real proof is the last block: every recent
 # screen-off in the Windows log (Kernel-Power 506) must have a "Bluetooth off" line from the watcher within 10 s.
 $btDir = 'C:\ProgramData\bt-standby'
@@ -305,7 +305,7 @@ $btWantFiles = [ordered]@{ 'bt-standby.ps1' = 'fe0b04b03807d642d55cf548961878e7f
 $btWantTasks = @('bt-standby-watch', 'bt-standby-unlock')
 $btOtherTasks = @('bt-standby-off', 'bt-standby-on', 'bt-standby-logon', 'bt-standby-resleep')
 $btFound = @(Get-ScheduledTask -TaskName 'bt-standby-*' -ErrorAction SilentlyContinue)
-if ($btFound.Count -eq 0 -and -not (Test-Path -LiteralPath $btDir)) { Write-RcLine 'INFO' "bt-standby is not installed, so a Bluetooth key can wake the Surface in the bag (the full rebuild v1.29 installs it unless its `$BtStandby is 'off')" }
+if ($btFound.Count -eq 0 -and -not (Test-Path -LiteralPath $btDir)) { Write-RcLine 'INFO' "bt-standby is not installed, so a Bluetooth key can wake the Surface in the bag (the full rebuild v1.30 installs it unless its `$BtStandby is 'off')" }
 else {
   $btBad = @()
   foreach ($btName in @($btWantFiles.Keys)) {
@@ -325,10 +325,10 @@ else {
   $btLeft = @($btFound | Where-Object { $btOtherTasks -contains $_.TaskName } | ForEach-Object { [string]$_.TaskName })
   if ($btLeft.Count -gt 0) { $btBad += "tasks of another bt-standby version are installed ($($btLeft -join ', '))" }
   if ($btBad.Count -eq 0) { Write-RcLine 'PASS' "bt-standby v8: script(s) intact (SHA-256 match), all $($btWantTasks.Count) tasks present and enabled" }
-  else { Write-RcLine 'FAIL' "bt-standby is not v8 as full rebuild v1.29 installs it: $($btBad -join '; '). Run the full rebuild v1.29 (v1.28 and older put v5 back). If that does not clear it, open an issue on GitHub with this output" }
+  else { Write-RcLine 'FAIL' "bt-standby is not v8 as full rebuild v1.30 installs it: $($btBad -join '; '). Run the full rebuild v1.30 (v1.28 and older put v5 back). If that does not clear it, open an issue on GitHub with this output" }
   $btWatch = @($btFound | Where-Object { $_.TaskName -eq 'bt-standby-watch' })
   if ($btWatch.Count -gt 0 -and [string]$btWatch[0].State -eq 'Running') { Write-RcLine 'PASS' 'bt-standby watcher is running (it switches Bluetooth off when the screen goes off)' }
-  else { Write-RcLine 'FAIL' 'bt-standby watcher is not running, so Bluetooth stays on while asleep and a Bluetooth key can wake the Surface in the bag. Run the full rebuild v1.29' }
+  else { Write-RcLine 'FAIL' 'bt-standby watcher is not running, so Bluetooth stays on while asleep and a Bluetooth key can wake the Surface in the bag. Run the full rebuild v1.30' }
   if (Test-Path -LiteralPath (Join-Path $btDir 'user\pause')) { Write-RcLine 'WARN' 'bt-standby is paused: the file C:\ProgramData\bt-standby\user\pause exists. Delete it to resume' }
   $btAll = @(Get-Content -LiteralPath $btLogFile -ErrorAction SilentlyContinue | Where-Object { $_.Length -ge 14 })
   $btLines = @($btAll | Where-Object { $_ -match ' watch: ' })
@@ -411,7 +411,7 @@ else {
   else { Write-RcLine 'INFO' 'SearchHost step is on, but no wake has been handled since it was installed, so it has not run yet' }
   $btTimerText = (powercfg /qh SCHEME_CURRENT SUB_SLEEP RTCWAKE 2>$null | Out-String)
   if ($btTimerText -match 'Current DC Power Setting Index:\s*0x([0-9a-fA-F]+)') {
-    if ([Convert]::ToInt32($Matches[1], 16) -eq 0) { Write-RcLine 'PASS' 'Wake timers on battery are off' } else { Write-RcLine 'WARN' 'Wake timers on battery are on, so a scheduled job can wake the Surface in the bag; the full rebuild v1.29 turns them off' }
+    if ([Convert]::ToInt32($Matches[1], 16) -eq 0) { Write-RcLine 'PASS' 'Wake timers on battery are off' } else { Write-RcLine 'WARN' 'Wake timers on battery are on, so a scheduled job can wake the Surface in the bag; the full rebuild v1.30 turns them off' }
   }
   $btArmed = @(powercfg /devicequery wake_armed 2>$null | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ -and $_ -ne 'NONE' })
   if ($btArmed.Count -eq 0) { Write-RcLine 'PASS' 'No device is allowed to wake the Surface (wake_armed: none)' }
@@ -527,63 +527,18 @@ else {
   }
 }
 
-Write-RcLine 'HEAD' '8. Wi-Fi power saving, browser switch and dwm graphics memory'
-# New in v3.33. Read-only. Full rebuild v1.29 sets the first two ($WifiPowerSaving, $BrowserSwitch); the third shows whether
-# the dwm graphics-memory leak of 9 Dec is growing (each closed Chromium window leaves memory in dwm until dwm restarts).
+Write-RcLine 'HEAD' '8. Wi-Fi power saving and dwm graphics memory'
+# New in v3.33. Read-only. Full rebuild v1.30 sets the first ($WifiPowerSaving); the second shows dwm graphics memory
+# against the time since dwm started (v3.34: the browser-switch check is gone, as the rebuild no longer sets it).
 try {
   $wifiHit = [regex]::Match((& powercfg /qh SCHEME_CURRENT 19cbb8fa-5279-450e-9fac-8a3d5fedd0c1 12bbebe6-58d6-4636-95bb-3217ef867c1a 2>$null | Out-String), 'Current DC Power Setting Index:\s*0x([0-9a-fA-F]+)')
   if (-not $wifiHit.Success) { Write-RcLine 'INFO' 'Wi-Fi power saving on battery could not be read' }
   else {
     $wifiNow = [Convert]::ToInt32($wifiHit.Groups[1].Value, 16)
     if ($wifiNow -eq 3) { Write-RcLine 'PASS' 'Wi-Fi power saving on battery: maximum (3)' }
-    else { Write-RcLine 'WARN' "Wi-Fi power saving on battery is $wifiNow (0 = off, 1 = low, 2 = medium, 3 = maximum). The full rebuild v1.29 sets 3 unless its `$WifiPowerSaving is 'leave'" }
+    else { Write-RcLine 'WARN' "Wi-Fi power saving on battery is $wifiNow (0 = off, 1 = low, 2 = medium, 3 = maximum). The full rebuild v1.30 sets 3 unless its `$WifiPowerSaving is 'leave'" }
   }
 } catch { Write-RcLine 'INFO' "Wi-Fi power saving could not be read: $($_.Exception.Message)" }
-try {
-  # Same list and same places as the full rebuild v1.29 ($BrowserExes there). The switch counts only as a whole word.
-  $bsExes = @('thorium.exe', 'chrome.exe', 'msedge.exe', 'brave.exe', 'vivaldi.exe', 'chromium.exe')
-  $bsExeRx = '(?:' + ((@($bsExes) | ForEach-Object { [regex]::Escape([string]$_) }) -join '|') + ')'
-  $bsFlagRx = '(?<!\S)' + [regex]::Escape('--disable-direct-composition') + '(?!\S)'
-  $bsAll = @(); $bsSeen = @{}
-  $bsShell = New-Object -ComObject WScript.Shell
-  foreach ($bsPlace in @((Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'), (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'), (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\StartMenu'), [Environment]::GetFolderPath('Desktop'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'), (Join-Path $env:PUBLIC 'Desktop'))) {
-    if (-not $bsPlace -or -not (Test-Path -LiteralPath $bsPlace)) { continue }
-    foreach ($bsFile in @(Get-ChildItem -LiteralPath $bsPlace -Filter '*.lnk' -Recurse -ErrorAction SilentlyContinue)) {
-      try {
-        $bsLink = $bsShell.CreateShortcut($bsFile.FullName)
-        if ([string]$bsLink.TargetPath -notmatch ('(?i)\\' + $bsExeRx + '$')) { continue }
-        $bsId = 'shortcut|' + ([string]$bsFile.FullName).ToLowerInvariant()
-        if ($bsSeen.ContainsKey($bsId)) { continue }
-        $bsSeen[$bsId] = $true
-        $bsAll += [pscustomobject]@{ Where = [string]$bsFile.FullName; Has = ([string]$bsLink.Arguments -match $bsFlagRx) }
-      } catch { }
-    }
-  }
-  foreach ($bsRoot in @('HKCU:\Software\Classes', 'HKLM:\Software\Classes', 'HKCU:\Software\Clients\StartMenuInternet', 'HKLM:\Software\Clients\StartMenuInternet')) {
-    $bsRootKey = Get-Item -LiteralPath $bsRoot -ErrorAction SilentlyContinue
-    if (-not $bsRootKey) { continue }
-    $bsTops = @($bsRootKey.GetSubKeyNames() | Where-Object { $_ -match '(?i)thorium|chrom|brave|vivaldi|edge' } | ForEach-Object { $bsRoot + '\' + $_ })
-    foreach ($bsExe in $bsExes) { $bsTops += ($bsRoot + '\Applications\' + $bsExe) }
-    foreach ($bsTop in $bsTops) {
-      if (-not (Test-Path -LiteralPath $bsTop)) { continue }
-      foreach ($bsKey in @(Get-ChildItem -LiteralPath $bsTop -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -eq 'command' })) {
-        try {
-          $bsValue = [string]$bsKey.GetValue('', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
-          if ($bsValue -notmatch ('(?i)\\' + $bsExeRx + '(?:"|\s|$)')) { continue }
-          $bsId = 'command|' + ([string]$bsKey.Name).ToLowerInvariant()
-          if ($bsSeen.ContainsKey($bsId)) { continue }
-          $bsSeen[$bsId] = $true
-          $bsAll += [pscustomobject]@{ Where = [string]$bsKey.Name; Has = ($bsValue -match $bsFlagRx) }
-        } catch { }
-      }
-    }
-  }
-  $bsMissing = @($bsAll | Where-Object { -not $_.Has })
-  if ($bsAll.Count -eq 0) { Write-RcLine 'INFO' 'Browser switch: no shortcut or command of a Chromium browser was found (Thorium, Chrome, Edge, Brave, Vivaldi, Chromium)' }
-  elseif ($bsMissing.Count -eq 0) { Write-RcLine 'PASS' "Browser switch: all $($bsAll.Count) browser shortcut(s) and command(s) carry --disable-direct-composition" }
-  elseif ($bsMissing.Count -eq $bsAll.Count) { Write-RcLine 'INFO' "Browser switch is not in use: none of the $($bsAll.Count) browser shortcut(s) and command(s) carries --disable-direct-composition (the full rebuild's `$BrowserSwitch is 'off' or 'leave', or v1.29 has not run). Without it each closed browser window leaves graphics memory in dwm; see the next line" }
-  else { Write-RcLine 'WARN' "Browser switch is missing on $($bsMissing.Count) of $($bsAll.Count) browser shortcut(s) and command(s): $(@($bsMissing | Select-Object -First 5 | ForEach-Object { [string]$_.Where }) -join '; ')$(if ($bsMissing.Count -gt 5) { ' and more' }). A browser update or a new shortcut can cause this; run the full rebuild v1.29 to put it back" }
-} catch { Write-RcLine 'INFO' "Browser switch could not be read: $($_.Exception.Message)" }
 try {
   $gmProc = @(Get-Process dwm -ErrorAction Stop | Select-Object -First 1)[0]
   $gmRows = @((Get-Counter '\GPU Process Memory(*)\Shared Usage' -ErrorAction SilentlyContinue).CounterSamples | Where-Object { $_.InstanceName -match ('^pid_{0}_' -f $gmProc.Id) })
@@ -600,7 +555,7 @@ try {
       if ($gmHours -ge 1) { $gmRate = (', about {0:N0} MB per hour above a fresh dwm' -f ([math]::Max(0.0, ($gmGb - 0.52) * 1024 / $gmHours))) }
     }
     $gmText = ('dwm graphics memory: {0:N2} GB, {1}{2} (a fresh dwm held 0.52 GB on 9 Dec)' -f $gmGb, $gmAge, $gmRate)
-    if ($gmGb -ge 2.0) { Write-RcLine 'WARN' "$gmText. It grows each time a Chromium window closes (9 Dec, per open and close: Thorium 42 MB, Chrome 70 to 75 MB, WhatsApp 15 to 16 MB; 5.37 GB after 16 h) and is given back only when dwm restarts: sign out and in again, or restart Windows. The browser switch above stops the browsers' part" }
+    if ($gmGb -ge 2.0) { Write-RcLine 'WARN' "$gmText (5.37 GB after 16 h on 9 Dec). dwm gives it back when it restarts: sign out and in again, or restart Windows" }
     else { Write-RcLine 'PASS' $gmText }
   }
 } catch { Write-RcLine 'INFO' "dwm graphics memory could not be read: $($_.Exception.Message)" }

@@ -1,5 +1,5 @@
 & {
-# SP9 full rebuild v1.29 (9 Dec; folds in what ran as hand patches on 9 Dec and adds three things. Folded in: bt-standby v8 (off is also sent inside the screen-off signal) with the SearchHost restart, $SearchHostFix; chassiscap boost by process rule and P-core level 1.6. New: chassiscap v3.6 steps in earlier on a slow climb; Wi-Fi power saving on battery at maximum, $WifiPowerSaving; --disable-direct-composition on every Chromium browser shortcut and command, $BrowserSwitch. v1.28: refresh rate on battery is 100 Hz instead of 75, $RefreshBattery, my choice of 8 Dec. v1.27: bt-standby is the 6 Dec watcher v5 again, the same script as in v1.22; the plan read-back no longer fails while chassiscap boost is on; the watcher script is self-tested from a side file before it replaces the installed one. v1.23 to v1.26 are withdrawn, see the bt-standby note below. v1.22: chassiscap v3.5). One command for every Windows tunable on this Surface Pro 9. Safe to
+# SP9 full rebuild v1.30 (10 Dec; takes out the browser switch of v1.29 ($BrowserSwitch): the dwm graphics-memory issue it was for is not understood well enough yet, so v1.30 leaves browser shortcuts and commands as they are. v1.29 (9 Dec; folds in what ran as hand patches on 9 Dec and adds three things. Folded in: bt-standby v8 (off is also sent inside the screen-off signal) with the SearchHost restart, $SearchHostFix; chassiscap boost by process rule and P-core level 1.6. New: chassiscap v3.6 steps in earlier on a slow climb; Wi-Fi power saving on battery at maximum, $WifiPowerSaving; --disable-direct-composition on every Chromium browser shortcut and command, $BrowserSwitch. v1.28: refresh rate on battery is 100 Hz instead of 75, $RefreshBattery, my choice of 8 Dec. v1.27: bt-standby is the 6 Dec watcher v5 again, the same script as in v1.22; the plan read-back no longer fails while chassiscap boost is on; the watcher script is self-tested from a side file before it replaces the installed one. v1.23 to v1.26 are withdrawn, see the bt-standby note below. v1.22: chassiscap v3.5). One command for every Windows tunable on this Surface Pro 9. Safe to
 # paste at any time: it reads everything first, changes only what differs, and re-running it on a
 # correct machine changes nothing.
 #   - Power plan, both sources (both power modes on Recommended, so the plan values apply):
@@ -27,7 +27,6 @@
 #   - Asleep means asleep (bt-standby v8; new in v1.21, v8 in v1.29): Bluetooth off while the screen is off, so only the power
 #       button or the charger wakes it; $BtStandby below. It also restarts SearchHost after each wake; $SearchHostFix below
 #   - Wi-Fi power saving on battery at maximum (new in v1.29); $WifiPowerSaving below
-#   - Browser switch against the dwm graphics-memory leak (new in v1.29); $BrowserSwitch below
 #   - Quiet updates (policies): $UpdateMode below: 'manual' (default since 1 Dec: automatic updates off, you check for
 #       updates yourself in Settings) or 'notify' (Windows Update notifies before download and install); both: update
 #       downloads from Microsoft only (no peer uploads), diagnostic data at the minimum, no automatic Store app updates
@@ -95,17 +94,6 @@ $SearchHostFix = 'on'
 #   'leave' touches nothing. Possible cost, not measured: a little more delay on the first packet after a pause. On a large campus network
 #   the access points do not offer the power save this relies on (energy trace of 8 Dec), so it matters on other networks.
 $WifiPowerSaving = 'max'
-# Browser switch (new in v1.29, 9 Dec): $BrowserSwitch 'on' adds --disable-direct-composition to every shortcut and every
-#   "open with" command of the Chromium browsers named in $BrowserExes; 'off' takes it out again everywhere; 'leave' touches
-#   nothing. Why: each time a Chromium window closes, dwm keeps graphics memory that it gives back only when dwm restarts
-#   (measured 9 Dec, per open and close: Thorium 42 MB, Chrome 70 to 75 MB, Thorium with the switch about 0; after 16 h dwm
-#   held 5.37 GB). Only Thorium was measured with the switch. Possible cost, not measured: the browser no longer hands
-#   Windows separate layers, so video in the browser may use somewhat more power. Not covered: apps that embed Chromium
-#   (WhatsApp left 15 to 16 MB per open and close). A browser update can write its own
-#   shortcuts and commands again without the switch; the routine check lists any that lack it. A browser that is open
-#   picks the change up at its next start.
-$BrowserSwitch = 'off'
-$BrowserExes = @('thorium.exe', 'chrome.exe', 'msedge.exe', 'brave.exe', 'vivaldi.exe', 'chromium.exe')
 $ErrorActionPreference = 'Stop'
 $lv = New-Object System.Collections.Generic.List[string]
 function Write-Ok([string]$m)  { Write-Host "PASS  $m" -ForegroundColor Green; $lv.Add('PASS') }
@@ -1594,93 +1582,6 @@ function Set-BtSearchFlag([string]$want) {
   if (Test-Path -LiteralPath $flag) { return 'on' }
   return 'off'
 }
-# Browser switch ($BrowserSwitch at the top). The switch counts only as a whole word, so a longer switch that merely
-# begins the same way (--disable-direct-composition-video-overlays) is neither taken for it nor cut.
-$browserFlag = '--disable-direct-composition'
-$browserFlagRx = '(?<!\S)' + [regex]::Escape($browserFlag) + '(?!\S)'
-function Get-BrowserExeRx { return ('(?:' + ((@($BrowserExes) | ForEach-Object { [regex]::Escape([string]$_) }) -join '|') + ')') }
-# Every way Windows starts one of the browsers in $BrowserExes: shortcuts (Start menu, taskbar and Start pins, desktop;
-# yours and the all-users ones) and the registry commands Windows uses when another app opens a link or a file with the
-# browser. Reads only. Each entry: Kind, Where, Value (shortcut arguments or the command), Has (switch present), ValueKind.
-function Get-BrowserEntries {
-  $found = @(); $seen = @{}
-  $exeRx = Get-BrowserExeRx
-  $places = @(
-    (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'),
-    (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'),
-    (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\StartMenu'),
-    [Environment]::GetFolderPath('Desktop'),
-    (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'),
-    (Join-Path $env:PUBLIC 'Desktop')
-  )
-  $shell = New-Object -ComObject WScript.Shell
-  foreach ($place in $places) {
-    if (-not $place -or -not (Test-Path -LiteralPath $place)) { continue }
-    foreach ($file in @(Get-ChildItem -LiteralPath $place -Filter '*.lnk' -Recurse -ErrorAction SilentlyContinue)) {
-      try {
-        $link = $shell.CreateShortcut($file.FullName)
-        if ([string]$link.TargetPath -notmatch ('(?i)\\' + $exeRx + '$')) { continue }
-        $id = 'shortcut|' + ([string]$file.FullName).ToLowerInvariant()
-        if ($seen.ContainsKey($id)) { continue }
-        $seen[$id] = $true
-        $value = [string]$link.Arguments
-        $found += [pscustomobject]@{ Kind = 'shortcut'; Where = [string]$file.FullName; Value = $value; Has = ($value -match $browserFlagRx); ValueKind = '' }
-      } catch { }
-    }
-  }
-  $nameRx = '(?i)thorium|chrom|brave|vivaldi|edge'
-  foreach ($root in @('HKCU:\Software\Classes', 'HKLM:\Software\Classes', 'HKCU:\Software\Clients\StartMenuInternet', 'HKLM:\Software\Clients\StartMenuInternet')) {
-    $rootKey = Get-Item -LiteralPath $root -ErrorAction SilentlyContinue
-    if (-not $rootKey) { continue }
-    $tops = @($rootKey.GetSubKeyNames() | Where-Object { $_ -match $nameRx } | ForEach-Object { $root + '\' + $_ })
-    foreach ($exe in @($BrowserExes)) { $tops += ($root + '\Applications\' + [string]$exe) }
-    foreach ($top in $tops) {
-      if (-not (Test-Path -LiteralPath $top)) { continue }
-      foreach ($key in @(Get-ChildItem -LiteralPath $top -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -eq 'command' })) {
-        try {
-          $value = [string]$key.GetValue('', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
-          if ($value -notmatch ('(?i)\\' + $exeRx + '(?:"|\s|$)')) { continue }
-          $id = 'command|' + ([string]$key.Name).ToLowerInvariant()
-          if ($seen.ContainsKey($id)) { continue }
-          $seen[$id] = $true
-          $kind = 'String'
-          try { $kind = [string]$key.GetValueKind('') } catch { $kind = 'String' }
-          $found += [pscustomobject]@{ Kind = 'command'; Where = [string]$key.Name; Value = $value; Has = ($value -match $browserFlagRx); ValueKind = $kind }
-        } catch { }
-      }
-    }
-  }
-  return $found
-}
-# The value an entry should have with the switch in ($want true) or out. Returns the old value unchanged when a command
-# does not begin with the browser's path the way Windows writes it, so that nothing is guessed.
-function Get-BrowserNewValue($entry, [bool]$want) {
-  $old = [string]$entry.Value
-  if ($want) {
-    if ($old -match $browserFlagRx) { return $old }
-    if ($entry.Kind -eq 'shortcut') { return ("$browserFlag $old").Trim() }
-    $exeRx = Get-BrowserExeRx
-    return [regex]::Replace($old, ('(?i)^("[^"]*\\' + $exeRx + '"|\S*\\' + $exeRx + ')'), ('$1 ' + $browserFlag))
-  }
-  if ($old -notmatch $browserFlagRx) { return $old }
-  return ([regex]::Replace($old, ($browserFlagRx + '\s?'), '')).TrimEnd()
-}
-# Writes one entry and reads it back. Returns $true when it reads back as written.
-function Set-BrowserEntry($entry, [string]$new) {
-  if ($entry.Kind -eq 'shortcut') {
-    $shell = New-Object -ComObject WScript.Shell
-    $link = $shell.CreateShortcut([string]$entry.Where)
-    $link.Arguments = $new
-    $link.Save()
-    return ([string]$shell.CreateShortcut([string]$entry.Where).Arguments -eq $new)
-  }
-  $path = 'Registry::' + [string]$entry.Where
-  $kind = [string]$entry.ValueKind
-  if ($kind -ne 'ExpandString') { $kind = 'String' }
-  Set-ItemProperty -LiteralPath $path -Name '(default)' -Value $new -Type $kind -ErrorAction Stop
-  $back = [string](Get-Item -LiteralPath $path).GetValue('', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
-  return ($back -eq $new)
-}
 # Runs the main bt-standby script in this window with one mode and returns what it printed, as one line.
 function Invoke-BtMain([string]$file, [string]$mode) {
   return ((@(& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file -Mode $mode) | ForEach-Object { [string]$_ }) -join ' ').Trim()
@@ -1847,7 +1748,6 @@ $needInstall = $false; $needAcl = $false; $needStart = $false; $ccTask = $null; 
 $needRefresh = $false; $refreshTaskNow = $null; $refreshInstalled = ''; $refreshUser = ''; $refreshMark = ''
 $psrKey = ''; $psrChanges = @()
 $wifiSub = '19cbb8fa-5279-450e-9fac-8a3d5fedd0c1'; $wifiSet = '12bbebe6-58d6-4636-95bb-3217ef867c1a'; $wifiBefore = $null
-$browserSameUser = $false; $browserTodo = @(); $browserUndoFile = Join-Path $bakDir "browser-switch-undo-$stamp.txt"
 $needBt = $false; $btUser = ''; $btArmedNow = @(); $btTimersNow = $null; $btTasksFound = @(); $btFilesFound = @()
 $revert = New-Object System.Collections.Generic.List[string]
 $revertFile = ''
@@ -1861,8 +1761,6 @@ try {
   if ($PanelSelfRefresh -ne 'on' -and $PanelSelfRefresh -ne 'leave') { Write-Bad "`$PanelSelfRefresh at the top is '$PanelSelfRefresh'; it must be 'on' or 'leave'. Nothing changed"; throw 'stop' }
   if ($SearchHostFix -ne 'on' -and $SearchHostFix -ne 'off') { Write-Bad "`$SearchHostFix at the top is '$SearchHostFix'; it must be 'on' or 'off'. Nothing changed"; throw 'stop' }
   if ($WifiPowerSaving -ne 'max' -and $WifiPowerSaving -ne 'leave') { Write-Bad "`$WifiPowerSaving at the top is '$WifiPowerSaving'; it must be 'max' or 'leave'. Nothing changed"; throw 'stop' }
-  if ($BrowserSwitch -ne 'on' -and $BrowserSwitch -ne 'off' -and $BrowserSwitch -ne 'leave') { Write-Bad "`$BrowserSwitch at the top is '$BrowserSwitch'; it must be 'on', 'off' or 'leave'. Nothing changed"; throw 'stop' }
-  if (@($BrowserExes).Count -eq 0 -or @($BrowserExes | Where-Object { [string]$_ -notmatch '^[A-Za-z0-9_.-]+\.exe$' }).Count -gt 0) { Write-Bad "`$BrowserExes at the top must be a list of program file names such as 'thorium.exe'. Nothing changed"; throw 'stop' }
   if ($BtStandby -ne 'on' -and $BtStandby -ne 'off') { Write-Bad "`$BtStandby at the top is '$BtStandby'; it must be 'on' or 'off'. Nothing changed"; throw 'stop' }
   $refreshRates = @(120, 100, 75, 60, 48, 30)
   if (($refreshRates -notcontains $RefreshBattery) -or ($refreshRates -notcontains $RefreshPlugged)) { Write-Bad "`$RefreshBattery and `$RefreshPlugged at the top are '$RefreshBattery' and '$RefreshPlugged'; each must be 120, 100, 75, 60, 48 or 30. Nothing changed"; throw 'stop' }
@@ -1983,19 +1881,6 @@ try {
   if ($WifiPowerSaving -eq 'max') {
     if ($null -eq $wifiBefore) { Write-Inf 'Wi-Fi power saving on battery could not be read; that step will be skipped' }
     elseif ($wifiBefore -ne 3) { Write-Inf "Wi-Fi power saving on battery is $wifiBefore (0 = off, 1 = low, 2 = medium, 3 = maximum); it will be set to 3" }
-  }
-  $browserSameUser = ([string]$refreshUser -ieq [Security.Principal.WindowsIdentity]::GetCurrent().Name)
-  if ($BrowserSwitch -ne 'leave') {
-    if (-not $browserSameUser) { Write-Inf "Browser switch: this admin window belongs to $([Security.Principal.WindowsIdentity]::GetCurrent().Name) and the desktop to $refreshUser, so that user's shortcuts cannot be reached from here; that step will be skipped" }
-    else {
-      try {
-        $browserSeen = @(Get-BrowserEntries)
-        $browserTodo = @($browserSeen | Where-Object { $_.Has -ne ($BrowserSwitch -eq 'on') })
-        if ($browserSeen.Count -eq 0) { Write-Inf 'Browser switch: no shortcut or command of a browser in $BrowserExes was found' }
-        elseif ($browserTodo.Count -eq 0) { Write-Inf "Browser switch: all $($browserSeen.Count) browser shortcut(s) and command(s) already have the switch $(if ($BrowserSwitch -eq 'on') { 'in' } else { 'out' }); not touched" }
-        else { Write-Inf "Browser switch: $($browserTodo.Count) of $($browserSeen.Count) browser shortcut(s) and command(s) will get the switch $(if ($BrowserSwitch -eq 'on') { 'added' } else { 'taken out' })" }
-      } catch { Write-Inf "Browser switch: the shortcuts and commands could not be read ($($_.Exception.Message)); step 14 tries again"; $browserTodo = @() }
-    }
   }
   try {
     $mp = Get-MpPreference
@@ -2120,10 +2005,6 @@ try {
     $revert.Add('# Wi-Fi power saving on battery')
     $revert.Add("powercfg /setdcvalueindex SCHEME_CURRENT $wifiSub $wifiSet $wifiBefore")
     $revert.Add('powercfg /setactive SCHEME_CURRENT')
-  }
-  if ($browserTodo.Count -gt 0) {
-    $revert.Add("# Browser switch: step 14 saves each value from before this run in $browserUndoFile (one line per shortcut or command)")
-    $revert.Add("# to take the switch out everywhere: set `$BrowserSwitch = 'off' at the top of the rebuild and run it again; to put it in: 'on'")
   }
   $revert.Add("# Full plan restore if ever needed: powercfg /import `"$powFile`" then powercfg /setactive with the GUID it prints")
   $revertFile = Join-Path $bakDir "rebuild-revert-$stamp.txt"
@@ -2598,41 +2479,6 @@ if (-not $revertFile.StartsWith('STOPPED|')) {
       if ($wifiAfterHit.Success -and [Convert]::ToInt32($wifiAfterHit.Groups[1].Value, 16) -eq 3) { Write-Ok 'Wi-Fi power saving on battery: maximum (3)' } else { Write-Bad 'Wi-Fi power saving on battery did not read back as 3' }
     }
   } catch { Write-Bad "Wi-Fi power saving: $($_.Exception.Message)" }
-
-  Write-Head '14. Browser switch (dwm graphics memory)'
-  try {
-    if ($BrowserSwitch -eq 'leave') { Write-Inf "Browser switch: left as it is (`$BrowserSwitch is 'leave')" }
-    elseif (-not $browserSameUser) { Write-Wrn "Browser switch: skipped, because this admin window does not belong to the user at the desktop ($refreshUser). Sign in as that user, open PowerShell as administrator from there and run the rebuild again" }
-    else {
-      $browserWant = ($BrowserSwitch -eq 'on')
-      Write-Inf "Each time a Chromium window closes, dwm keeps graphics memory that it gives back only when dwm restarts (9 Dec, per open and close: Thorium 42 MB, Chrome 70 to 75 MB, Thorium with the switch about 0). 'on' puts $browserFlag into every shortcut and command of the browsers in `$BrowserExes; 'off' takes it out. A browser that is open picks it up at its next start"
-      $browserNow = @(Get-BrowserEntries)
-      if ($browserNow.Count -eq 0) { Write-Inf 'Browser switch: no shortcut or command of a browser in $BrowserExes was found, so there is nothing to set' }
-      else {
-        $browserWork = @($browserNow | Where-Object { $_.Has -ne $browserWant })
-        $browserDone = 0; $browserOdd = 0; $browserFailed = 0
-        if ($browserWork.Count -gt 0) {
-          $browserUndo = @($browserWork | ForEach-Object { if ($_.Kind -eq 'shortcut') { "shortcut | $($_.Where) | arguments were: $($_.Value)" } else { "registry | $($_.Where) | was: $($_.Value)" } })
-          Set-Content -LiteralPath $browserUndoFile -Value $browserUndo -Encoding UTF8
-          if (-not (Test-Path -LiteralPath $browserUndoFile)) { throw "the values from before could not be saved to $browserUndoFile, so nothing was changed" }
-          Write-Ok "Values from before saved to $browserUndoFile"
-        }
-        foreach ($entry in $browserWork) {
-          try {
-            $browserNew = Get-BrowserNewValue $entry $browserWant
-            if ($browserNew -eq [string]$entry.Value) { $browserOdd++; Write-Wrn "Browser switch: this command has a form the rebuild does not rewrite, so it was left alone: $($entry.Where) = $($entry.Value)"; continue }
-            if (Set-BrowserEntry $entry $browserNew) { $browserDone++ } else { $browserFailed++; Write-Bad "Browser switch: did not read back as written: $($entry.Where)" }
-          } catch { $browserFailed++; Write-Bad "Browser switch: $($entry.Where): $($_.Exception.Message)" }
-        }
-        $browserAfter = @(Get-BrowserEntries)
-        $browserWrong = @($browserAfter | Where-Object { $_.Has -ne $browserWant })
-        $browserWord = if ($browserWant) { 'have the switch' } else { 'are without the switch' }
-        if ($browserWrong.Count -eq 0) { Write-Ok "Browser switch ${BrowserSwitch}: all $($browserAfter.Count) browser shortcut(s) and command(s) $browserWord (read back; $browserDone changed in this run)" }
-        elseif ($browserFailed -eq 0 -and $browserWrong.Count -eq $browserOdd) { Write-Inf "Browser switch ${BrowserSwitch}: $($browserAfter.Count - $browserWrong.Count) of $($browserAfter.Count) $browserWord; the $browserOdd left alone are listed above" }
-        else { Write-Bad "Browser switch ${BrowserSwitch}: $($browserWrong.Count) of $($browserAfter.Count) browser shortcut(s) and command(s) are not as wanted: $(@($browserWrong | Select-Object -First 4 | ForEach-Object { [string]$_.Where }) -join '; ')" }
-      }
-    }
-  } catch { Write-Bad "Browser switch: $($_.Exception.Message)" }
 }
 
 $fails = @($lv | Where-Object { $_ -eq 'FAIL' }).Count

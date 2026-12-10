@@ -6,12 +6,12 @@ still holds.
 
 | File | What it is |
 |---|---|
-| `full-rebuild-v1.29.ps1` | Sets everything below. It reads first, changes only what differs, and re-running it on a correct machine changes nothing. Carries chassiscap v3.6 and bt-standby v8 inside it. |
-| `routine-check-v3.33.ps1` | Read-only check: plan values, governor and watcher hashes and logs, boosts, clamps, sleep, Wi-Fi, dwm. Prints PASS / WARN / FAIL. |
+| `full-rebuild-v1.30.ps1` | Sets everything below. It reads first, changes only what differs, and re-running it on a correct machine changes nothing. Carries chassiscap v3.6 and bt-standby v8 inside it. |
+| `routine-check-v3.34.ps1` | Read-only check: plan values, governor and watcher hashes and logs, boosts, clamps, sleep, Wi-Fi, dwm. Prints PASS / WARN / FAIL. |
 | `chassiscap-v3.6.ps1` | The thermal governor: the same text the rebuild installs and checks by SHA-256. |
 | `bt-standby-v8.ps1` | The standby watcher: the same text the rebuild installs and checks by SHA-256. |
 
-**Status: full rebuild v1.29 / routine check v3.33.** These two have not been run on the device
+**Status: full rebuild v1.30 / routine check v3.34.** These two have not been run on the device
 yet. The governor and watcher inside them ran on the Surface on 9 Dec 2026 (chassiscap as the
 v3.5 process-rule patch that v3.6 extends by one engage test; bt-standby v8 as is). Every result
 below is from an earlier, dated run.
@@ -56,13 +56,11 @@ cap, so the clamp never fires and no cores are switched off. The clamp itself is
 - **Wi-Fi power saving** on battery at maximum.
 - Defender scheduled scans off, SurfaceThermalPolicy off, no network while asleep on battery,
   Windows background throttling off, Surface fan gear max, quiet updates (manual by default).
-- Optional, off by default: `--disable-direct-composition` on Chromium browser shortcuts
-  fixes a dwm graphics-memory leak. Could be useful for 8GB RAM configurations
 - **Checks only:** ThrottleStop autostart, power modes, Memory integrity.
 - **Never touched:** battery protection, the 400 MHz clamp, ThrottleStop's own settings.
 
 Every choice is a switch at the top of the rebuild (`$BatteryProfile`, `$PluggedProfile`,
-`$BtStandby`, `$RefreshBattery`, `$WifiPowerSaving`, `$BrowserSwitch`, ...). Each run writes an
+`$BtStandby`, `$RefreshBattery`, `$WifiPowerSaving`, ...). Each run writes an
 undo file.
 
 ## Measured results
@@ -95,12 +93,12 @@ Needs: a Surface Pro 9, Windows 11, an admin PowerShell, and
 100 W, MMIO lock on, PROCHOT Offset 0, Speed Shift unticked, starting at sign-in (the rebuild
 only checks this). Memory integrity must be off for ThrottleStop.
 
-1. Read the switches at the top of `full-rebuild-v1.29.ps1` and set them.
+1. Read the switches at the top of `full-rebuild-v1.30.ps1` and set them.
 2. Open PowerShell as administrator, paste the whole file (it is one `& { ... }` block) and
    press Enter. Or run it as a file:
-   `powershell -NoProfile -ExecutionPolicy Bypass -File .\full-rebuild-v1.29.ps1`
+   `powershell -NoProfile -ExecutionPolicy Bypass -File .\full-rebuild-v1.30.ps1`
 3. Restart (background throttling and PSR2 take effect after it).
-4. Later, any time: run `routine-check-v3.33.ps1` the same way. It changes nothing.
+4. Later, any time: run `routine-check-v3.34.ps1` the same way. It changes nothing.
 
 If either ends with failures, open an issue with its output.
 
