@@ -1,7 +1,7 @@
 # Surface Pro 9 Windows tuning
 
 Power, thermal and standby tuning for the **Surface Pro 9 (Intel i5-1235U)** on Windows 11, in
-PowerShell. One command sets every tunable; a second, read-only command checks that it all
+PowerShell. One script sets everything; a second, read-only script checks that it all
 still holds.
 
 | File | What it is |
@@ -13,7 +13,7 @@ still holds.
 
 **Status: full rebuild v1.30 / routine check v3.35.** These two have not been run on the device
 yet. The governor and watcher inside them ran on the Surface on 9 Dec 2026 (chassiscap as the
-v3.5 process-rule patch that v3.6 extends by one engage test; bt-standby v8 as is). Every result
+v3.5 build with the process rule, which v3.6 extends by one engage test; bt-standby v8 unchanged). Every result
 below is from an earlier, dated run.
 
 **Version numbers.** The repo starts at v1.30 because the numbers carry on from the builds I made
@@ -21,22 +21,22 @@ for my own Surface before publishing: the full rebuild before v1.30, the routine
 v3.35, chassiscap before v3.6 and bt-standby before v8. Some of those builds were withdrawn. The
 repo holds only the current versions.
 
-## The problem: a 400 MHz clamp at 50 C skin temperature
+## The problem: a 400 MHz clamp at 50 °C skin temperature
 
-tz04 is the Surface Pro 9's skin (chassis) temperature sensor. At about 50 C the embedded
-controller pulls BD PROCHOT and the CPU drops to 400 MHz at once. Four clamps out of four came
-at tz04 49.8 to 50.0 C. Nothing in Windows or ThrottleStop switches it off: ThrottleStop's BD
+tz04 is the Surface Pro 9's skin (chassis) temperature sensor. At about 50 °C the embedded
+controller pulls BD PROCHOT and the CPU drops to 400 MHz at once. All four clamps I logged came
+at tz04 49.8 to 50.0 °C. Nothing in Windows or ThrottleStop switches it off: ThrottleStop's BD
 PROCHOT box is locked and the Surface's UEFI config variable is write-protected. Surface's own
-SurfaceThermalPolicy driver avoids the clamp by switching half the cores off as tz04 nears 50 C.
+SurfaceThermalPolicy driver avoids the clamp by switching half the cores off as tz04 nears 50 °C.
 
-**chassiscap** replaces that driver. It holds tz04 at 48 to 49 C by moving the CPU frequency
+**chassiscap** replaces that driver. It holds tz04 at 48 to 49 °C by moving the CPU frequency
 cap, so the clamp never fires and no cores are switched off. The clamp itself is never touched.
 
 - Two loops. Outer, per new tz04 reading: power target = learned holding power + gain x
   (setpoint - temperature predicted ahead). Inner, every poll: package power from the RAPL
   energy counter against that target, cap down or up in 100 / 300 MHz steps.
 - Engage tests: at the band, predicted ahead, power well over the learned value, 45 s ahead,
-  and (new in v3.6) a slow climb: from 47.0 C when 90 s ahead reaches 49.5 C.
+  and (new in v3.6) a slow climb: from 47.0 °C when 90 s ahead reaches 49.5 °C.
 - On battery it also boosts (eagerness 40 / 40) while a sustained load runs: one process at 0.85
   of a thread, the P-core CPUs carrying 1.6 threads, 3 threads in total, or one CPU 85 % busy.
 - Runs as SYSTEM at boot, with a watchdog. Its Linux port in C is
@@ -46,7 +46,7 @@ cap, so the clamp never fires and no cores are switched off. The clamp itself is
 
 - **Power plan, battery (v5.8, E-first):** eagerness P 60 / E 70 so light work runs at low
   clocks, core parking on, short threads prefer the E-cores, touch and pen lift both core types
-  to at least 50 % for a moment, woken P-cores start at 50 %, fan first.
+  to at least 50 % for a moment, woken P-cores start at 50 %, and the fan runs before the CPU is slowed.
 - **Power plan, plugged in (p3):** P-cores never parked, eagerness 20 / 20, long-running work
   starts on the E-cores, short bursts prefer the P-cores.
 - **chassiscap v3.6** with its task, folder permissions and self-test (SHA-256 checked).
@@ -74,10 +74,10 @@ All on the same Surface Pro 9 (i5-1235U), Windows 11.
 
 | Date (2026) | Conditions | Result |
 |---|---|---|
-| Nov (recorded by 27 Nov) | Load runs up to the clamp | Clamp at tz04 49.8 to 50.0 C, four out of four |
+| Nov (recorded by 27 Nov) | Load runs up to the clamp | All four clamps at tz04 49.8 to 50.0 °C |
 | 25 Nov | All-core load on battery, E-core parking limit 25 % | 49.2 W fell to 26.5 W |
 | 25 Nov | Single thread, battery and plugged in | P-core 4323 to 4365 MHz at about 19 W; E-core 3259 to 3294 MHz at about 9.5 W |
-| 26 Nov | 2 h recording; chassiscap v3.1 engaged once, on the charger | Held about 30 W at tz04 48.7 C, no clamp; tz04 max 47.2 C on battery |
+| 26 Nov | 2 h recording; chassiscap v3.1 engaged once, on the charger | Held about 30 W at tz04 48.7 °C, no clamp; tz04 max 47.2 °C on battery |
 | 27 Nov | Battery, 20 s scroll-and-tap rounds, same page and brightness | P-core eagerness 40 against 20: 2.34 W (20 %) less package power, felt the same |
 | 29 Nov | Sleep, Bluetooth mouse off | 107 to 109 mW drain (about two weeks on 36.8 Wh) |
 | 3 Dec | Battery, package power by refresh rate | 120 Hz 2.8 W, 100 Hz 2.2 W, 75 Hz 1.8 W |
@@ -86,10 +86,12 @@ All on the same Surface Pro 9 (i5-1235U), Windows 11.
 | 9 Dec | bt-standby v8, five screen-offs | Helper sent "off" 18 to 131 ms after the screen-off signal each time |
 | 9 Dec | chassiscap boost under the process rule, 102 min of use | 19 boosts, 437 s, about 7 % of the time (about 70 % under the old P-core level) |
 
-Not measured yet: whether v3.6's slow-climb test steps in early enough on a graphics-heavy load
-(the two clamps it was written for came 5 to 8 s after engaging at 48.7 to 49.0 C, on 29 Nov
-and 7 Dec); the case bt-standby v8 was built for (an input wake within seconds of screen-off)
-has not happened under v8 yet.
+Not measured yet:
+
+- Whether v3.6's slow-climb test steps in early enough on a graphics-heavy load. The two clamps
+  it was written for came 5 to 8 s after engaging at 48.7 to 49.0 °C, on 29 Nov and 7 Dec.
+- The case bt-standby v8 was built for, an input wake within seconds of screen-off, has not
+  happened under v8 yet.
 
 ## Install
 
