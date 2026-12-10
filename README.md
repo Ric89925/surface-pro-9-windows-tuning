@@ -82,7 +82,6 @@ All on the same Surface Pro 9 (i5-1235U), Windows 11.
 | 5 to 7 Dec | Windows sleep study | 99.8 to 99.9 % hardware low-power time, about 0.1 W asleep |
 | 9 Dec | bt-standby v8, five screen-offs | Helper sent "off" 18 to 131 ms after the screen-off signal each time |
 | 9 Dec | chassiscap boost under the process rule, 102 min of use | 19 boosts, 437 s, about 7 % of the time (about 70 % under the old P-core level) |
-| 9 Dec | dwm graphics memory per browser open and close | Thorium 42 MB, Chrome 70 to 75 MB, Thorium with `--disable-direct-composition` about 0.3 MB |
 
 Not measured yet: whether v3.6's slow-climb test steps in early enough on a graphics-heavy load
 (the two clamps it was written for came 5 to 8 s after engaging at 48.7 to 49.0 C, on 29 Nov
