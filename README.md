@@ -16,6 +16,11 @@ yet. The governor and watcher inside them ran on the Surface on 9 Dec 2026 (chas
 v3.5 process-rule patch that v3.6 extends by one engage test; bt-standby v8 as is). Every result
 below is from an earlier, dated run.
 
+**Version numbers.** The repo starts at v1.30 because the numbers carry on from the builds I made
+for my own Surface before publishing: the full rebuild before v1.30, the routine check before
+v3.35, chassiscap before v3.6 and bt-standby before v8. Some of those builds were withdrawn. The
+repo holds only the current versions.
+
 ## The problem: a 400 MHz clamp at 50 C skin temperature
 
 tz04 is the Surface Pro 9's skin (chassis) temperature sensor. At about 50 C the embedded
