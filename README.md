@@ -57,7 +57,7 @@ cap, so the clamp never fires and no cores are switched off. The clamp itself is
 - Defender scheduled scans off, SurfaceThermalPolicy off, no network while asleep on battery,
   Windows background throttling off, Surface fan gear max, quiet updates (manual by default).
 - Optional, off by default: `--disable-direct-composition` on Chromium browser shortcuts
-  against a dwm graphics-memory leak.
+  fixes a dwm graphics-memory leak. Could be useful for 8GB RAM configurations
 - **Checks only:** ThrottleStop autostart, power modes, Memory integrity.
 - **Never touched:** battery protection, the 400 MHz clamp, ThrottleStop's own settings.
 
