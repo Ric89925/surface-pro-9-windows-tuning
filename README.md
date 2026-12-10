@@ -11,10 +11,10 @@ still holds.
 | `chassiscap-v3.6.ps1` | The thermal governor: the same text the rebuild installs and checks by SHA-256. |
 | `bt-standby-v8.ps1` | The standby watcher: the same text the rebuild installs and checks by SHA-256. |
 
-**Status: full rebuild v1.30 / routine check v3.35.** These two have not been run on the device
-yet. The governor and watcher inside them ran on the Surface on 9 Dec 2026 (chassiscap as the
-v3.5 build with the process rule, which v3.6 extends by one engage test; bt-standby v8 unchanged). Every result
-below is from an earlier, dated run.
+**Status: full rebuild v1.30 / routine check v3.35.** Both ran on the Surface on 10 Dec
+2026: the rebuild found every setting already correct and ended "done and verified", and the
+routine check passed with no warnings or failures ("everything is working"). chassiscap v3.6 and
+bt-standby v8 had been running since the evening of 9 Dec. Every result below is from a dated run.
 
 **Version numbers.** The repo starts at v1.30 because the numbers carry on from the builds I made
 for my own Surface before publishing: the full rebuild before v1.30, the routine check before
@@ -85,6 +85,10 @@ All on the same Surface Pro 9 (i5-1235U), Windows 11.
 | 5 to 7 Dec | Windows sleep study | 99.8 to 99.9 % hardware low-power time, about 0.1 W asleep |
 | 9 Dec | bt-standby v8, five screen-offs | Helper sent "off" 18 to 131 ms after the screen-off signal each time |
 | 9 Dec | chassiscap boost under the process rule, 102 min of use | 19 boosts, 437 s, about 7 % of the time (about 70 % under the old P-core level) |
+| 10 Dec | Full rebuild v1.30, then routine check v3.35, on battery | Rebuild: all 26 plan values already correct, nothing changed. Check: every line PASS or INFO |
+| 10 Dec | Routine check v3.35, 19 h since boot (incl. sleep and charging) | chassiscap v3.6: 87 battery boosts, 1,920 s (3 % of the time since boot); no clamp, no errors |
+| 10 Dec | Routine check v3.35, bt-standby v8 since it started | Helper sent "off" at 12 of 12 screen-offs, at most 61 ms after the screen-off signal |
+| 10 Dec | Routine check v3.35, on battery | Idle: package 2.0 W, all CPUs 3 % busy. Single thread on a P-core with chassiscap boost on: 4387 MHz |
 
 Not measured yet:
 
